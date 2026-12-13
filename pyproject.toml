@@ -5,7 +5,11 @@ description = "Add your description here"
 readme = "README.md"
 authors = [{ name = "nibirietz", email = "nibirietz@gmail.com" }]
 requires-python = ">=3.11"
-dependencies = ["django>=5.2.20"]
+dependencies = [
+    "django>=5.2.20",
+    "django-modern-rest[jwt,msgspec,openapi]>=0.17.0",
+    "redis>=8.2.0",
+]
 
 [project.scripts]
 cloud-file-storage = "cloud_file_storage:main"
@@ -15,7 +19,9 @@ package = false
 
 [dependency-groups]
 dev = [
+    "django-stubs>=6.1.3",
     "pytest>=9.2.0",
     "pytest-django>=4.14.0",
     "ruff>=0.17.7",
+    "wemake-python-styleguide>=1.9.0",
 ]
