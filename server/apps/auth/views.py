@@ -1,9 +1,9 @@
 from http import HTTPStatus
-from typing import TypedDict
 
 from django.contrib.auth import login
 from django.contrib.auth.models import User
-from dmr import APIError, Controller, ResponseSpec, modify
+from dmr import APIError, ResponseSpec, modify
+from dmr.errors import ErrorType
 from dmr.plugins.msgspec import BodyMsgspec, MsgspecSerializer
 from dmr.security.django_session.views import (
     DjangoSessionPayload,
@@ -13,10 +13,7 @@ from typing_extensions import override
 
 from server.apps.auth.schemas import UserRegister, UserResponse
 from server.apps.auth.services import AuthError, RegistrationService
-
-
-class ErrorMessage(TypedDict):
-    message: str
+from server.apps.core.views import BaseController, MessageErrorModel
 
 
 class SessionController(
@@ -41,15 +38,15 @@ class SessionController(
             return UserResponse(username='anonymous')
 
 
-class RegistrationController(Controller[MsgspecSerializer]):
+class RegistrationController(BaseController):
     auth = None
     service: RegistrationService = RegistrationService()
 
     @modify(
         extra_responses=[
             ResponseSpec(
+                MessageErrorModel,
                 status_code=HTTPStatus.CONFLICT,
-                return_type=dict[str, str],
             )
         ]
     )
@@ -61,7 +58,11 @@ class RegistrationController(Controller[MsgspecSerializer]):
             )
         except AuthError as exc:
             raise APIError(
-                ErrorMessage(message=str(exc)), status_code=HTTPStatus.CONFLICT
+                self.format_error(
+                    str(exc),
+                    error_type=ErrorType.user_msg,
+                ),
+                status_code=HTTPStatus.CONFLICT,
             ) from exc
         login(self.request, user)
         return UserResponse(user.username)
