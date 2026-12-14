@@ -2,6 +2,7 @@ from http import HTTPStatus
 
 from django.contrib.auth import login
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from dmr import APIError, ResponseSpec, modify
 from dmr.errors import ErrorType
 from dmr.plugins.msgspec import BodyMsgspec, MsgspecSerializer
@@ -63,6 +64,14 @@ class RegistrationController(BaseController):
                     error_type=ErrorType.user_msg,
                 ),
                 status_code=HTTPStatus.CONFLICT,
+            ) from exc
+        except ValueError as exc:
+            raise APIError(
+                self.format_error(
+                    str(exc),
+                    error_type=ErrorType.user_msg,
+                ),
+                status_code=HTTPStatus.BAD_REQUEST,
             ) from exc
         login(self.request, user)
         return UserResponse(user.username)
