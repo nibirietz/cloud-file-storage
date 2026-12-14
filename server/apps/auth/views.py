@@ -11,7 +11,7 @@ from dmr.security.django_session.views import (
 )
 from typing_extensions import override
 
-from server.apps.auth.dtos import UserInput, UserOutput
+from server.apps.auth.schemas import UserRegister, UserResponse
 from server.apps.auth.services import AuthError, RegistrationService
 
 
@@ -23,7 +23,7 @@ class SessionController(
     DjangoSessionSyncController[
         MsgspecSerializer,
         DjangoSessionPayload,
-        UserOutput,
+        UserResponse,
     ]
 ):
     @override
@@ -34,11 +34,11 @@ class SessionController(
         return payload
 
     @override
-    def make_api_response(self) -> UserOutput:
+    def make_api_response(self) -> UserResponse:
         if isinstance(self.request.user, User):
-            return UserOutput(username=self.request.user.username)
+            return UserResponse(username=self.request.user.username)
         else:
-            return UserOutput(username='anonymous')
+            return UserResponse(username='anonymous')
 
 
 class RegistrationController(Controller[MsgspecSerializer]):
@@ -53,7 +53,7 @@ class RegistrationController(Controller[MsgspecSerializer]):
             )
         ]
     )
-    def post(self, parsed_body: BodyMsgspec[UserInput]) -> UserOutput:
+    def post(self, parsed_body: BodyMsgspec[UserRegister]) -> UserResponse:
         try:
             user = self.service.register(
                 username=parsed_body.username,
@@ -64,4 +64,4 @@ class RegistrationController(Controller[MsgspecSerializer]):
                 ErrorMessage(message=str(exc)), status_code=HTTPStatus.CONFLICT
             ) from exc
         login(self.request, user)
-        return UserOutput(user.username)
+        return UserResponse(user.username)

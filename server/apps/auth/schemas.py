@@ -1,10 +1,10 @@
 import msgspec
 
 
-class UserInput(msgspec.Struct):
+class UserRegister(msgspec.Struct):
     username: str
     password: str
 
 
-class UserOutput(msgspec.Struct):
+class UserResponse(msgspec.Struct):
     username: str
