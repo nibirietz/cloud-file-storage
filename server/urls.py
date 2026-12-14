@@ -14,9 +14,17 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+
 from django.contrib import admin
 from django.urls import path
+from dmr.routing import Router
+
+from server.apps.auth.urls import router as auth_router
+
+router = Router(prefix='api/')
+router.include(auth_router, namespace='auth')
 
 urlpatterns = [
+    router.to_urlpatterns(namespace='api'),
     path('admin/', admin.site.urls),
 ]
