@@ -17,6 +17,8 @@ Including another URLconf
 
 from django.contrib import admin
 from django.urls import path
+from dmr.openapi import OpenAPIConfig, build_schema
+from dmr.openapi.views import OpenAPIJsonView, SwaggerView
 from dmr.routing import Router
 
 from server.apps.auth.urls import router as auth_router
@@ -24,7 +26,15 @@ from server.apps.auth.urls import router as auth_router
 router = Router(prefix='api/')
 router.include(auth_router, namespace='auth')
 
+config = OpenAPIConfig(
+    title='Cloud File Storage',
+    version='0.0.1',
+)
+schema = build_schema(router, config=config)
+
 urlpatterns = [
     router.to_urlpatterns(namespace='api'),
+    path('docs/openapi.json/', OpenAPIJsonView.as_view(schema)),
+    path('docs/swagger/', SwaggerView.as_view(schema)),
     path('admin/', admin.site.urls),
 ]

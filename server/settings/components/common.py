@@ -13,6 +13,8 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 from os import getenv
 from pathlib import Path
 
+from dmr.security.django_session import DjangoSessionSyncAuth
+from dmr.settings import Settings
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -42,6 +44,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'dmr',
 ]
 
 MIDDLEWARE = [
@@ -133,4 +136,8 @@ MAILERS = {
     'default': {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
+}
+
+DMR_SETTINGS = {
+    Settings.auth: [DjangoSessionSyncAuth()],
 }
