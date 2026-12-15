@@ -17,7 +17,8 @@ fake = Faker()
 
 
 def valid_password() -> str:
-    base = fake.password(length=11, special_chars=False)
+    length = random.randint(8, 64)  # noqa: S311
+    base = fake.password(length=length, special_chars=False)
     chars = list(base + random.choice('@$!%*?&'))  # noqa: S311
     random.shuffle(chars)
     return ''.join(chars)
