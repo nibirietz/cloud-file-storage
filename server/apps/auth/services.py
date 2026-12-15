@@ -2,7 +2,7 @@ from django.contrib.auth.models import User
 
 
 class AuthError(Exception):
-    pass
+    """Custom exception for authentication problems."""
 
 
 class RegistrationService:

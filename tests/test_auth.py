@@ -11,13 +11,14 @@ from faker import Faker
 from polyfactory import Use
 from polyfactory.factories.msgspec_factory import MsgspecFactory
 
+from server.apps.auth.constants import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH
 from server.apps.auth.schemas import UserRegister, UserResponse
 
 fake = Faker()
 
 
 def valid_password() -> str:
-    length = random.randint(8, 64)  # noqa: S311
+    length = random.randint(MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH)  # noqa: S311
     base = fake.password(length=length, special_chars=False)
     chars = list(base + random.choice('@$!%*?&'))  # noqa: S311
     random.shuffle(chars)
@@ -46,10 +47,10 @@ def test_sign_up_user_returns_401(dmr_client: DMRClient):
         reverse('api:auth:sign-up'),
         data=data,
     )
-    user_response = msgspec.convert(response.json(), type=UserResponse)
-    user = User.objects.get(username=user_response.username)
 
     assert response.status_code == HTTPStatus.CREATED
+    user_response = msgspec.convert(response.json(), type=UserResponse)
+    user = User.objects.get(username=user_response.username)
     assert data.username == user_response.username
     assert user.check_password(data.password)
 

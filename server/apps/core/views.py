@@ -22,4 +22,4 @@ class BaseController(Controller[MsgspecSerializer]):
         error_type: str | ErrorType | None = None,
     ) -> MessageErrorModel:
         default = format_error(error, loc=loc, error_type=error_type)
-        return {'message': '; '.join(d['msg'] for d in default['detail'])}
+        return {'message': '; '.join(detail['msg'] for detail in default['detail'])}

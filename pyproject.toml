@@ -33,15 +33,16 @@ dev = [
 
 [tool.ruff.lint]
 select = [
-    "E",   # pycodestyle
-    "W",   # pycodestyle
-    "F",   # pyflakes
-    "I",   # isort
-    "B",   # flake8-bugbear
-    "UP",  # pyupgrade
-    "DJ",  # flake8-django
-    "S",   # flake8-bandit
-    "RUF", # ruff
+    "E",      # pycodestyle
+    "W",      # pycodestyle
+    "F",      # pyflakes
+    "I",      # isort
+    "B",      # flake8-bugbear
+    "UP",     # pyupgrade
+    "DJ",     # flake8-django
+    "S",      # flake8-bandit
+    "RUF",    # ruff
+    "RUF067", # __init__.py wps
 ]
 external = ["WPS"]
 
