@@ -56,9 +56,39 @@ def test_sign_up_user_returns_401(dmr_client: DMRClient):
 
 
 @pytest.mark.django_db
-def test_sign_up_user_with_same_username_and_password(dmr_client: DMRClient):
+def test_sign_up_user_with_same_username_and_password_returns_400(
+    dmr_client: DMRClient,
+):
     data = UserRegisterFactory.build()
     data.password = data.username
+
+    response = dmr_client.post(
+        reverse('api:auth:sign-up'),
+        data=data,
+    )
+
+    assert response.status_code == HTTPStatus.BAD_REQUEST
+    assert 'message' in response.json()
+
+
+@pytest.mark.django_db
+def test_sign_up_with_short_password_return_400(dmr_client: DMRClient):
+    data = UserRegisterFactory.build()
+    data.password = data.password[: MIN_PASSWORD_LENGTH - 1]
+
+    response = dmr_client.post(
+        reverse('api:auth:sign-up'),
+        data=data,
+    )
+
+    assert response.status_code == HTTPStatus.BAD_REQUEST
+    assert 'message' in response.json()
+
+
+@pytest.mark.django_db
+def test_sign_up_with_long_password_return_400(dmr_client: DMRClient):
+    data = UserRegisterFactory.build()
+    data.password = data.password + 'A' * MAX_PASSWORD_LENGTH
 
     response = dmr_client.post(
         reverse('api:auth:sign-up'),
