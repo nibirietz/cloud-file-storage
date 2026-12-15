@@ -1,12 +1,53 @@
 from http import HTTPStatus
+from typing import final
 
+import msgspec
 import pytest
+from django.contrib.auth.models import User
 from django.urls import reverse
 from dmr.test import DMRClient
+from polyfactory.factories.msgspec_factory import MsgspecFactory
+
+from server.apps.auth.schemas import UserRegister, UserResponse
+
+
+@final
+class UserRegisterFactory(MsgspecFactory[UserRegister]):
+    __check_model__ = True
 
 
 @pytest.mark.django_db
-def test_sign_up_with_empty_field_return_400(dmr_client: DMRClient):
+def test_sign_up_user_with_empty_field_return_400(dmr_client: DMRClient):
     response = dmr_client.post(reverse('api:auth:sign-up'))
+
+    assert response.status_code == HTTPStatus.BAD_REQUEST
+    assert 'message' in response.json()
+
+
+@pytest.mark.django_db
+def test_sign_up_user_returns_401(dmr_client: DMRClient):
+    data = UserRegisterFactory.build()
+
+    response = dmr_client.post(
+        reverse('api:auth:sign-up'),
+        data=data,
+    )
+    user_response = msgspec.convert(response.json(), type=UserResponse)
+    user = User.objects.get(username=user_response.username)
+
+    assert response.status_code == HTTPStatus.CREATED
+    assert data.username == user_response.username
+    assert user.check_password(data.password)
+
+
+@pytest.mark.django_db
+def test_sign_up_user_with_same_username_and_password(dmr_client: DMRClient):
+    data = UserRegisterFactory.build()
+    data.password = data.username
+
+    response = dmr_client.post(
+        reverse('api:auth:sign-up'),
+        data=data,
+    )
 
     assert response.status_code == HTTPStatus.BAD_REQUEST

@@ -12,6 +12,8 @@ class UserRegister(msgspec.Struct):
             validate_password(password=self.password)
         except ValidationError as exc:
             raise ValueError('. '.join(exc.messages)) from exc
+        if self.username == self.password:
+            raise ValueError('Username and password must be different.')
 
 
 class UserResponse(msgspec.Struct):
