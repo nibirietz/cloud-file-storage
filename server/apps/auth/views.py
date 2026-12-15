@@ -2,7 +2,6 @@ from http import HTTPStatus
 
 from django.contrib.auth import login
 from django.contrib.auth.models import User
-from django.core.exceptions import ValidationError
 from dmr import APIError, ResponseSpec, modify
 from dmr.errors import ErrorType
 from dmr.plugins.msgspec import BodyMsgspec, MsgspecSerializer
