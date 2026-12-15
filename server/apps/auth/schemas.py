@@ -9,7 +9,7 @@ class UserRegister(msgspec.Struct):
     username: Annotated[
         str,
         msgspec.Meta(
-            min_length=2,
+            min_length=8,
             max_length=32,
         ),
     ]
