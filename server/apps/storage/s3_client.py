@@ -9,31 +9,31 @@ from dotenv import load_dotenv
 
 
 class S3MinIoConfig(msgspec.Struct):
-    minio_name: str
-    minio_password: str
-    minio_host: str = 'localhost'
-    minio_port: int = 9000
+    name: str
+    password: str
+    host: str = 'localhost'
+    port: int = 9000
     bucket_name: str = 'storage'
 
     @property
     def endpoint(self) -> str:
-        return f'http://{self.minio_host}:{self.minio_port}'
+        return f'http://{self.host}:{self.port}'
 
     @property
     def credentials(self) -> Credentials:
         return Credentials(
-            access_key=self.minio_name,
-            secret_key=self.minio_password,
+            access_key=self.name,
+            secret_key=self.password,
         )
 
     @classmethod
     def from_dotenv(cls) -> S3MinIoConfig:
         load_dotenv()
         return cls(
-            minio_name=getenv('MINIO_NAME', 'minio'),
-            minio_password=getenv('MINIO_PASSWORD', 'minio'),
-            minio_host=getenv('MINIO_HOST', '9000'),
-            minio_port=int(getenv('MINIO_PORT', '9000')),
+            name=getenv('MINIO_NAME', 'minio'),
+            password=getenv('MINIO_PASSWORD', 'minio'),
+            host=getenv('MINIO_HOST', '9000'),
+            port=int(getenv('MINIO_PORT', '9000')),
             bucket_name=getenv('BUCKET_NAME', 'storage'),
         )
 
