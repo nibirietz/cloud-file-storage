@@ -40,7 +40,7 @@ ALLOWED_HOSTS = []
 INSTALLED_APPS = [
     'server.apps.core',
     'server.apps.auth',
-    # 'server.apps.storage',
+    'server.apps.storage',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
