@@ -2,7 +2,6 @@ from http import HTTPStatus
 
 import msgspec
 from django.contrib.auth.models import User
-from django.shortcuts import render
 from dmr import APIError
 
 from server.apps.core.views import BaseController
