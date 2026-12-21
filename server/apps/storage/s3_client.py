@@ -33,7 +33,7 @@ class S3Config(msgspec.Struct):
         return cls(
             usernname=getenv('S3_USER', 'rustfs'),
             password=getenv('S3_PASSWORD', 'rustfs'),
-            host=getenv('S3_HOST', '9000'),
+            host=getenv('S3_HOST', 'localhost'),
             port=int(getenv('S3_PORT', '9000')),
             bucket_name=getenv('BUCKET_NAME', 'storage'),
         )
@@ -43,23 +43,8 @@ def s3_client(
     endpoint: str, credentials: Credentials, force_path_style: bool = True
 ) -> S3Client:
     return S3Client(
+        region='eu-central-1',
         endpoint=endpoint,
         credentials=credentials,
         force_path_style=force_path_style,
     )
-
-
-class S3ConfigProvider(Provider):
-    @provide(scope=Scope.APP)
-    def get_s3_config(self) -> S3Config:
-        return S3Config.from_dotenv()
-
-
-class S3Provider(Provider):
-    @provide(scope=Scope.APP)
-    def get_s3_client(self, s3_config: S3Config) -> S3Client:
-        return s3_client(
-            endpoint=s3_config.endpoint,
-            credentials=s3_config.credentials,
-            force_path_style=True,
-        )

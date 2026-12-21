@@ -18,10 +18,13 @@ class StorageService:
             body=body,
         )
 
-    def get_file(self, user_id: int, file_path: str) -> Iterator[bytes]:
+    def get_file_data(self, user_id: int, file_path: str) -> None:
         # TODO: add validation
-        with self.s3_client.get_object(
-            bucket=self.s3_config.bucket_name,
-            key=f'user-{user_id}-files/{file_path}',
-        ) as response:
-            yield from response['body']
+        path = f'user-{user_id}-files/{file_path}'
+        print(self.s3_config)
+        print(
+            self.s3_client.head_object(
+                bucket=self.s3_config.bucket_name,
+                key=path,
+            )
+        )

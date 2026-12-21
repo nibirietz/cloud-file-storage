@@ -22,11 +22,13 @@ from dmr.openapi.views import OpenAPIJsonView, SwaggerView
 from dmr.routing import Router
 
 from server.apps.auth.urls import router as auth_router
+from server.apps.storage.urls import router as storage_router
 from server.apps.users.urls import router as user_router
 
 router = Router(prefix='api/')
 router.include(auth_router, namespace='auth')
 router.include(user_router, namespace='user')
+router.include(storage_router, namespace='storage')
 
 config = OpenAPIConfig(
     title='Cloud File Storage',
