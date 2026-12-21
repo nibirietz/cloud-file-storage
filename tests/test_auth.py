@@ -1,34 +1,14 @@
-import random
 from http import HTTPStatus
-from typing import final
 
 import msgspec
 import pytest
 from django.contrib.auth.models import User
 from django.urls import reverse
 from dmr.test import DMRClient
-from faker import Faker
-from polyfactory import Use
-from polyfactory.factories.msgspec_factory import MsgspecFactory
 
 from server.apps.auth.constants import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH
-from server.apps.auth.schemas import UserRegister, UserResponse
-
-fake = Faker()
-
-
-def valid_password() -> str:
-    length = random.randint(MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH)  # noqa: S311
-    base = fake.password(length=length, special_chars=False)
-    chars = list(base + random.choice('@$!%*?&'))  # noqa: S311
-    random.shuffle(chars)
-    return ''.join(chars)
-
-
-@final
-class UserRegisterFactory(MsgspecFactory[UserRegister]):
-    __check_model__ = True
-    password = Use(valid_password)
+from server.apps.auth.schemas import UserResponse
+from tests.conftest import UserRegisterFactory
 
 
 @pytest.mark.django_db

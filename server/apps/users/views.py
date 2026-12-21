@@ -15,7 +15,6 @@ class UserController(BaseController):
     def get(self) -> UserInfoResponse:
         user = self.request.user
         if isinstance(user, User):
-            print(user.id)
             return UserInfoResponse(username=user.username)
         else:
             # code in unreachable, dmr catch not auth user
