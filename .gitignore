@@ -224,3 +224,4 @@ __marimo__/
 
 # Schemathesis
 .schemathesis/
+.zed/
