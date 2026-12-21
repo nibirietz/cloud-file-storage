@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'server.apps.core',
     'server.apps.auth',
     'server.apps.storage',
+    'server.apps.users',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
