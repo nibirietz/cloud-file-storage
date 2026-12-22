@@ -8,7 +8,7 @@ from tests.conftest import create_user
 
 
 @pytest.mark.django_db
-def test_get_unknown_file(dmr_client: DMRClient):
+def test_get_unknown_file(dmr_client: DMRClient, rustfs_container):
     user = create_user()
     logged = dmr_client.login(username=user.username, password=user.password)
     assert logged

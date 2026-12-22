@@ -21,9 +21,15 @@ class S3Provider(Provider):
         )
 
 
+class BucketNameProvider(Provider):
+    @provide(scope=Scope.REQUEST)
+    def get_bucket_name(self) -> str:
+        return 'storage'
+
+
 class StorageServiceProvider(Provider):
-    @provide(scope=Scope.APP)
+    @provide(scope=Scope.REQUEST)
     def get_storage_service(
-        self, s3_client: S3Client, s3_config: S3Config
+        self, s3_client: S3Client, bucket_name: str
     ) -> StorageService:
-        return StorageService(s3_client, s3_config)
+        return StorageService(s3_client, bucket_name)
