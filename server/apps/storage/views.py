@@ -48,4 +48,4 @@ class ResourceController(BaseController):
                 ),
                 status_code=HTTPStatus.NOT_FOUND,
             ) from exception
-        return ResourceSchema('', '', 'DIRECTORY')
+        return resource_data

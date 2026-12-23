@@ -1,12 +1,10 @@
 import random
+from collections.abc import Iterable
 from typing import final
-from uuid import uuid4
 
 import pytest
-from capo_s3 import S3Client
-from dishka import Provider, Scope, from_context, make_container, provide
+from dishka import Provider, Scope, from_context, provide
 from django.contrib.auth.models import User
-from dmr_dishka import setup_dishka
 from faker import Faker
 from polyfactory import Use
 from polyfactory.factories.msgspec_factory import MsgspecFactory
@@ -15,7 +13,6 @@ from testcontainers.core.wait_strategies import HttpWaitStrategy
 
 from server.apps.auth.constants import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH
 from server.apps.auth.schemas import UserRegister
-from server.apps.storage.providers import S3Provider, StorageServiceProvider
 from server.apps.storage.s3_client import S3Config
 
 fake = Faker()
@@ -61,7 +58,7 @@ class RustFSContainer(DockerContainer):
         self.waiting_for(HttpWaitStrategy(10000, '/health').for_status_code(200))
 
 
-class TestS3ConfigProvider(Provider):
+class S3ConfigProvider(Provider):
     rustfs = from_context(provides=RustFSContainer, scope=Scope.APP)
 
     @provide(scope=Scope.APP, override=True)
@@ -74,29 +71,7 @@ class TestS3ConfigProvider(Provider):
         )
 
 
-class TestBucketNameProvider(Provider):
-    @provide(scope=Scope.REQUEST)
-    def get_bucket_name(self, s3_client: S3Client) -> str:
-        bucket_name = f'test-{uuid4()}'
-        s3_client.create_bucket(bucket_name)
-        return bucket_name
-
-
 @pytest.fixture(scope='session')
 def rustfs_container() -> Iterable[RustFSContainer]:
     with RustFSContainer() as rustfs:
         yield rustfs
-
-
-@pytest.fixture(autouse=True, scope='session')
-def test_container(rustfs_container):
-    container = make_container(
-        TestS3ConfigProvider(),
-        TestBucketNameProvider(),
-        S3Provider(),
-        StorageServiceProvider(),
-        context={RustFSContainer: rustfs_container},
-    )
-    setup_dishka(container)
-    yield container
-    container.close()

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from os import getenv
+from typing import Annotated, NewType
 
 import msgspec
 from capo_s3 import Credentials, S3Client
@@ -34,6 +35,9 @@ class S3Config(msgspec.Struct):
             host=getenv('S3_HOST', 'localhost'),
             port=int(getenv('S3_PORT', '9000')),
         )
+
+
+BucketName = Annotated[str, 'bucket_name']
 
 
 def s3_client(

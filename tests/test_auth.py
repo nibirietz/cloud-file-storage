@@ -20,7 +20,7 @@ def test_sign_up_user_with_empty_field_return_400(dmr_client: DMRClient):
 
 
 @pytest.mark.django_db
-def test_sign_up_user_returns_401(dmr_client: DMRClient):
+def test_sign_up_user_returns_201(dmr_client: DMRClient):
     data = UserRegisterFactory.build()
 
     response = dmr_client.post(
