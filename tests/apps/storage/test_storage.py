@@ -6,7 +6,7 @@ from django.contrib.auth.models import User
 from django.urls import reverse
 from dmr.test import DMRClient
 
-from server.apps.storage.s3_client import BucketName, S3Config
+from server.apps.storage.s3_client import BucketName
 from tests.conftest import create_user
 
 
@@ -41,6 +41,7 @@ def test_get_file(
     file_name = 'README.md'
     key = f'{path}{file_name}'
 
+    s3_client.create_bucket(bucket=bucket_name)
     s3_client.put_object(
         body=body,
         bucket=bucket_name,

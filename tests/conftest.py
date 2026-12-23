@@ -1,6 +1,7 @@
 import random
 from collections.abc import Iterable
 from typing import final
+from uuid import uuid4
 
 import pytest
 from capo_s3 import S3Client
@@ -74,17 +75,17 @@ class S3ConfigProvider(Provider):
 
 
 class StorageServiceProvider(Provider):
-    bucket_name = from_context(provides=BucketName, scope=Scope.APP)
-
-    @provide(scope=Scope.APP, override=True)
-    def get_bucket_name(self, bucket_name: BucketName) -> BucketName:
-        return bucket_name
-
     @provide(scope=Scope.APP, override=True)
     def get_storage_service(
         self, s3_client: S3Client, bucket_name: BucketName
     ) -> StorageService:
         return StorageService(s3_client, bucket_name)
+
+
+class BucketNameProvider(Provider):
+    @provide(scope=Scope.APP, override=True)
+    def get_bucket_name(self) -> BucketName:
+        return f'test-{uuid4().hex}'
 
 
 @pytest.fixture(scope='session')

@@ -1,4 +1,3 @@
-from typing import Iterator
 
 import pytest
 from capo_s3 import S3Client
@@ -6,21 +5,24 @@ from dishka import make_container
 from dmr_dishka import setup_dishka
 
 from server.apps.storage.providers import (
-    BucketNameProvider,
     S3Provider,
-    StorageServiceProvider,
 )
 from server.apps.storage.s3_client import BucketName
 from server.apps.storage.services import StorageService
-from tests.conftest import RustFSContainer, S3ConfigProvider
+from tests.conftest import (
+    BucketNameProvider,
+    RustFSContainer,
+    S3ConfigProvider,
+    StorageServiceProvider,
+)
 
 
 @pytest.fixture(scope='function')
 def test_container(rustfs_container):
     container = make_container(
         S3ConfigProvider(),
-        BucketNameProvider(),
         S3Provider(),
+        BucketNameProvider(),
         StorageServiceProvider(),
         context={
             RustFSContainer: rustfs_container,

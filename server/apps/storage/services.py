@@ -31,7 +31,7 @@ class StorageService:
 
     def get_file_data(self, file_path: PurePosixPath) -> ResourceSchema:
         user_file = self.s3_client.head_object(self.bucket_name, key=str(file_path))
-        folder_path = '{0}/'.format(str(file_path.parent))
+        folder_path = f'{file_path.parent}/'
         size = user_file['content_length']
         name = str(file_path.name)
         return ResourceSchema(
@@ -42,7 +42,8 @@ class StorageService:
         )
 
     def get_directory_data(self, directory_path: PurePosixPath) -> ResourceSchema:
-        folder_path = '{0}/'.format(str(directory_path.parent.parts[1:]))
+        unwrap_folder_path = directory_path.parent.parts[1:]
+        folder_path = f'{unwrap_folder_path}/'
         name = str(directory_path.name)
         return ResourceSchema(
             path=folder_path,
