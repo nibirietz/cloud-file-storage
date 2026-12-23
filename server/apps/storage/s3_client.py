@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from os import getenv
-from typing import Annotated, NewType
+from typing import Annotated
 
 import msgspec
 from capo_s3 import Credentials, S3Client

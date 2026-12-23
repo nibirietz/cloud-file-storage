@@ -3,6 +3,7 @@ from collections.abc import Iterable
 from typing import final
 
 import pytest
+from capo_s3 import S3Client
 from dishka import Provider, Scope, from_context, provide
 from django.contrib.auth.models import User
 from faker import Faker
@@ -13,7 +14,8 @@ from testcontainers.core.wait_strategies import HttpWaitStrategy
 
 from server.apps.auth.constants import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH
 from server.apps.auth.schemas import UserRegister
-from server.apps.storage.s3_client import S3Config
+from server.apps.storage.s3_client import BucketName, S3Config
+from server.apps.storage.services import StorageService
 
 fake = Faker()
 
@@ -69,6 +71,20 @@ class S3ConfigProvider(Provider):
             host=rustfs.get_container_host_ip(),
             port=int(rustfs.get_exposed_port(10000)),
         )
+
+
+class StorageServiceProvider(Provider):
+    bucket_name = from_context(provides=BucketName, scope=Scope.APP)
+
+    @provide(scope=Scope.APP, override=True)
+    def get_bucket_name(self, bucket_name: BucketName) -> BucketName:
+        return bucket_name
+
+    @provide(scope=Scope.APP, override=True)
+    def get_storage_service(
+        self, s3_client: S3Client, bucket_name: BucketName
+    ) -> StorageService:
+        return StorageService(s3_client, bucket_name)
 
 
 @pytest.fixture(scope='session')

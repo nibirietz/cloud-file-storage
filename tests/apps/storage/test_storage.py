@@ -6,7 +6,7 @@ from django.contrib.auth.models import User
 from django.urls import reverse
 from dmr.test import DMRClient
 
-from server.apps.storage.s3_client import BucketName
+from server.apps.storage.s3_client import BucketName, S3Config
 from tests.conftest import create_user
 
 
@@ -35,20 +35,28 @@ def test_get_file(
     assert logged
 
     user_id = User.objects.get(username=user.username).id
-    print(user_id)
 
-    # TODO: убрать хардкод
+    body = b'bla'
+    path = f'user-{user_id}-files/'
+    file_name = 'README.md'
+    key = f'{path}{file_name}'
+
     s3_client.put_object(
-        body=b'bla',
+        body=body,
         bucket=bucket_name,
-        key=f'user-{user_id}-files/README.md',
+        key=key,
     )
-
-    print(bucket_name)
-    print(s3_client.list_objects_v2(bucket=bucket_name))
 
     response = dmr_client.get(
         reverse('api:storage:resource'), query_params={'path': 'README.md'}
     )
 
     assert response.status_code == HTTPStatus.OK
+
+    response_data = response.json()
+    assert response_data == {
+        'path': path,
+        'name': file_name,
+        'type': 'FILE',
+        'size': len(body),
+    }

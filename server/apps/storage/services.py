@@ -31,7 +31,7 @@ class StorageService:
 
     def get_file_data(self, file_path: PurePosixPath) -> ResourceSchema:
         user_file = self.s3_client.head_object(self.bucket_name, key=str(file_path))
-        folder_path = '{0} /'.format(str(file_path.parent))
+        folder_path = '{0}/'.format(str(file_path.parent))
         size = user_file['content_length']
         name = str(file_path.name)
         return ResourceSchema(
@@ -42,7 +42,7 @@ class StorageService:
         )
 
     def get_directory_data(self, directory_path: PurePosixPath) -> ResourceSchema:
-        folder_path = '{0} /'.format(str(directory_path.parent))
+        folder_path = '{0}/'.format(str(directory_path.parent.parts[1:]))
         name = str(directory_path.name)
         return ResourceSchema(
             path=folder_path,
@@ -51,8 +51,6 @@ class StorageService:
         )
 
     def get_resource_data(self, user_id: int, file_path: str) -> ResourceSchema:
-        print(file_path)
-        print(self.s3_client.list_objects_v2(self.bucket_name))
         # TODO: add validation
         start_path = f'user-{user_id}-files'
         if file_path.endswith('\\'):
