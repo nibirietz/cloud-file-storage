@@ -1,3 +1,5 @@
+from collections.abc import Generator
+
 from capo_s3 import S3Client
 from dishka import Provider, Scope, provide
 
@@ -13,12 +15,13 @@ class S3ConfigProvider(Provider):
 
 class S3Provider(Provider):
     @provide(scope=Scope.APP)
-    def get_s3_client(self, s3_config: S3Config) -> S3Client:
-        return s3_client(
+    def get_s3_client(self, s3_config: S3Config) -> Generator[S3Client]:
+        with s3_client(
             endpoint=s3_config.endpoint,
             credentials=s3_config.credentials,
             force_path_style=True,
-        )
+        ) as client:
+            yield client
 
 
 class BucketNameProvider(Provider):
