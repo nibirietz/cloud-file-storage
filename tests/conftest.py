@@ -61,7 +61,7 @@ class RustFSContainer(DockerContainer):
         self.waiting_for(HttpWaitStrategy(10000, '/health').for_status_code(200))
 
 
-class S3ConfigProvider(Provider):
+class TestS3ConfigProvider(Provider):
     rustfs = from_context(provides=RustFSContainer, scope=Scope.APP)
 
     @provide(scope=Scope.APP, override=True)
@@ -74,7 +74,7 @@ class S3ConfigProvider(Provider):
         )
 
 
-class StorageServiceProvider(Provider):
+class TestStorageServiceProvider(Provider):
     @provide(scope=Scope.APP, override=True)
     def get_storage_service(
         self, s3_client: S3Client, bucket_name: BucketName
@@ -82,7 +82,7 @@ class StorageServiceProvider(Provider):
         return StorageService(s3_client, bucket_name)
 
 
-class BucketNameProvider(Provider):
+class TestBucketNameProvider(Provider):
     @provide(scope=Scope.APP, override=True)
     def get_bucket_name(self) -> BucketName:
         return f'test-{uuid4().hex}'

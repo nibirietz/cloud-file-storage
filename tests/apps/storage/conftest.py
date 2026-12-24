@@ -1,4 +1,3 @@
-
 import pytest
 from capo_s3 import S3Client
 from dishka import make_container
@@ -6,23 +5,23 @@ from dmr_dishka import setup_dishka
 
 from server.apps.storage.providers import (
     S3Provider,
+    StorageServiceProvider,
 )
 from server.apps.storage.s3_client import BucketName
 from server.apps.storage.services import StorageService
 from tests.conftest import (
-    BucketNameProvider,
     RustFSContainer,
-    S3ConfigProvider,
-    StorageServiceProvider,
+    TestBucketNameProvider,
+    TestS3ConfigProvider,
 )
 
 
-@pytest.fixture(scope='function')
+@pytest.fixture(scope='function', autouse=True)
 def test_container(rustfs_container):
     container = make_container(
-        S3ConfigProvider(),
+        TestS3ConfigProvider(),
         S3Provider(),
-        BucketNameProvider(),
+        TestBucketNameProvider(),
         StorageServiceProvider(),
         context={
             RustFSContainer: rustfs_container,
@@ -47,3 +46,8 @@ def s3_client(test_container) -> S3Client:
 @pytest.fixture(scope='function')
 def bucket_name(test_container) -> BucketName:
     return test_container.get(BucketName)
+
+
+@pytest.fixture(scope='function', autouse=True)
+def create_bucket(s3_client: S3Client, bucket_name: BucketName):
+    s3_client.create_bucket(bucket=bucket_name)

@@ -10,8 +10,17 @@ from server.apps.storage.s3_client import BucketName
 from tests.conftest import create_user
 
 
+def login_new_user(dmr_client: DMRClient) -> int:
+    user = create_user()
+    logged = dmr_client.login(username=user.username, password=user.password)
+    assert logged
+
+    user_id = User.objects.get(username=user.username).id
+    return user_id
+
+
 @pytest.mark.django_db
-def test_get_unknown_file(dmr_client: DMRClient, test_container):
+def test_get_unknown_file(dmr_client: DMRClient):
     user = create_user()
     logged = dmr_client.login(username=user.username, password=user.password)
     assert logged
@@ -24,29 +33,15 @@ def test_get_unknown_file(dmr_client: DMRClient, test_container):
 
 
 @pytest.mark.django_db
-def test_get_file(
-    dmr_client: DMRClient,
-    test_container,
-    s3_client: S3Client,
-    bucket_name: BucketName,
-):
-    user = create_user()
-    logged = dmr_client.login(username=user.username, password=user.password)
-    assert logged
-
-    user_id = User.objects.get(username=user.username).id
+def test_get_file(dmr_client: DMRClient, s3_client: S3Client, bucket_name: BucketName):
+    user_id = login_new_user(dmr_client)
 
     body = b'bla'
     path = f'user-{user_id}-files/'
     file_name = 'README.md'
     key = f'{path}{file_name}'
 
-    s3_client.create_bucket(bucket=bucket_name)
-    s3_client.put_object(
-        body=body,
-        bucket=bucket_name,
-        key=key,
-    )
+    s3_client.put_object(body=body, bucket=bucket_name, key=key)
 
     response = dmr_client.get(
         reverse('api:storage:resource'), query_params={'path': 'README.md'}
@@ -61,3 +56,26 @@ def test_get_file(
         'type': 'FILE',
         'size': len(body),
     }
+
+
+@pytest.mark.django_db
+def test_get_external_file(
+    dmr_client: DMRClient, s3_client: S3Client, bucket_name: BucketName
+):
+    user1_id = login_new_user(dmr_client)
+
+    body = b'bla'
+    path = f'user-{user1_id}-files/'
+    file_name = 'README.md'
+    key = f'{path}{file_name}'
+
+    s3_client.put_object(body=body, bucket=bucket_name, key=key)
+
+    login_new_user(dmr_client)
+
+    response = dmr_client.get(
+        reverse('api:storage:resource'),
+        query_params={'path': f'../user-{user1_id}-files/README.md'},
+    )
+
+    assert response.status_code == HTTPStatus.BAD_REQUEST

@@ -1,3 +1,4 @@
+import posixpath
 from collections.abc import Iterator
 from pathlib import PurePosixPath
 
@@ -14,9 +15,10 @@ class StorageService:
         self.bucket_name = bucket_name
         self.s3_client.create_bucket(self.bucket_name)
 
-    def is_file_exists(self, file_path: str):
+    def is_file_exists(self, file_path: PurePosixPath):
+        parsed_file_path = str(file_path)
         try:
-            self.s3_client.head_object(bucket=self.bucket_name, key=file_path)
+            self.s3_client.head_object(bucket=self.bucket_name, key=parsed_file_path)
         except NotFound:
             return False
         return True
@@ -58,7 +60,10 @@ class StorageService:
             raise InvalidPath("Path shouldn't end with \\")
         is_dir = file_path.endswith('/')
         path = start_path / PurePosixPath(file_path)
-        if not self.is_file_exists(str(path)):
+        path = PurePosixPath(posixpath.normpath(path))
+        if not path.is_relative_to(start_path):
+            raise InvalidPath('External file!')
+        if not self.is_file_exists(path):
             raise ResourceNotExists('Unknown file or dir.')
         if is_dir:
             self.get_directory_data(path)
