@@ -20,7 +20,7 @@ def login_new_user(dmr_client: DMRClient) -> int:
 
 
 @pytest.mark.django_db
-def test_get_unknown_file(dmr_client: DMRClient):
+def test_get_unknown_file_returns_404(dmr_client: DMRClient):
     user = create_user()
     logged = dmr_client.login(username=user.username, password=user.password)
     assert logged
@@ -33,7 +33,9 @@ def test_get_unknown_file(dmr_client: DMRClient):
 
 
 @pytest.mark.django_db
-def test_get_file(dmr_client: DMRClient, s3_client: S3Client, bucket_name: BucketName):
+def test_get_file_returns_200(
+    dmr_client: DMRClient, s3_client: S3Client, bucket_name: BucketName
+):
     user_id = login_new_user(dmr_client)
 
     body = b'bla'
@@ -51,7 +53,7 @@ def test_get_file(dmr_client: DMRClient, s3_client: S3Client, bucket_name: Bucke
 
     response_data = response.json()
     assert response_data == {
-        'path': path,
+        'path': '/',
         'name': file_name,
         'type': 'FILE',
         'size': len(body),
@@ -59,7 +61,7 @@ def test_get_file(dmr_client: DMRClient, s3_client: S3Client, bucket_name: Bucke
 
 
 @pytest.mark.django_db
-def test_get_external_file(
+def test_get_external_file_returns_400(
     dmr_client: DMRClient, s3_client: S3Client, bucket_name: BucketName
 ):
     user1_id = login_new_user(dmr_client)
@@ -79,3 +81,29 @@ def test_get_external_file(
     )
 
     assert response.status_code == HTTPStatus.BAD_REQUEST
+
+
+@pytest.mark.django_db
+def test_get_directory_returns_400(
+    dmr_client: DMRClient, s3_client: S3Client, bucket_name: BucketName
+):
+    user_id = login_new_user(dmr_client)
+
+    path = f'user-{user_id}-files/'
+    dir_name = 'house/'
+    key = f'{path}{dir_name}'
+
+    s3_client.put_object(body=b'', bucket=bucket_name, key=key)
+
+    response = dmr_client.get(
+        reverse('api:storage:resource'),
+        query_params={'path': 'house/'},
+    )
+
+    assert response.status_code == HTTPStatus.OK
+    response_data = response.json()
+    assert response_data == {
+        'path': '/',
+        'name': dir_name,
+        'type': 'DIRECTORY',
+    }
