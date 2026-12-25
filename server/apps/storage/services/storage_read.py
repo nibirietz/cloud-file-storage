@@ -3,6 +3,7 @@ from pathlib import PurePosixPath
 from capo_s3 import S3Client
 from capo_s3.errors import NotFound
 from capo_s3.types.head_object_output import HeadObjectOutput
+from capo_s3.types.object import Object
 
 from server.apps.storage import path_mapper
 from server.apps.storage.exceptions import ResourceNotExists
@@ -14,9 +15,9 @@ class StorageReadService:
         self.s3_client = s3_client
         self.bucket_name = bucket_name
 
-    def get_resource_head(self, file_path: str) -> HeadObjectOutput | None:
+    def get_resource_head(self, key: str) -> HeadObjectOutput | None:
         try:
-            head = self.s3_client.head_object(bucket=self.bucket_name, key=file_path)
+            head = self.s3_client.head_object(bucket=self.bucket_name, key=key)
         except NotFound:
             return None
         return head
@@ -48,17 +49,16 @@ class StorageReadService:
         for raw_resource in raw_resources['contents']:
             if raw_resource['key'] == parsed_path:
                 continue
-            resources.append(self._get_resource(raw_resource['key']))
+            resources.append(self._get_resource(raw_resource['key'], raw_resource))
         return resources
 
-    def _get_resource(self, key: str) -> ResourceSchema:
+    def _get_resource(self, key: str, resource_info: Object) -> ResourceSchema:
         if key.endswith('/'):
             return path_mapper.to_directory_data(
                 PurePosixPath(key),
             )
         else:
-            head = self.s3_client.head_object(bucket=self.bucket_name, key=key)
             return path_mapper.to_file_data(
                 file_path=PurePosixPath(key),
-                head=head,
+                resource_info=resource_info,
             )
