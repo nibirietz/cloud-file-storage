@@ -1,7 +1,10 @@
 import posixpath
 from pathlib import PurePosixPath
 
+from capo_s3.types.head_object_output import HeadObjectOutput
+
 from server.apps.storage.exceptions import InvalidPath
+from server.apps.storage.schemas import ResourceSchema
 
 
 def to_path(user_id: int, file_path: str) -> PurePosixPath:
@@ -24,3 +27,27 @@ def to_user_folder_view(path: PurePosixPath) -> str:
         return '/'
     else:
         return f'{path}/'
+
+
+def to_file_data(file_path: PurePosixPath, head: HeadObjectOutput) -> ResourceSchema:
+    unwrap_folder_path = to_user_path(file_path).parent
+    folder_path = to_user_folder_view(unwrap_folder_path)
+    size = head['content_length']
+    name = str(file_path.name)
+    return ResourceSchema(
+        path=folder_path,
+        name=name,
+        type='FILE',
+        size=size,
+    )
+
+
+def to_directory_data(directory_path: PurePosixPath) -> ResourceSchema:
+    unwrap_folder_path = to_user_path(directory_path).parent
+    folder_path = to_user_folder_view(unwrap_folder_path)
+    name = f'{directory_path.name}/'
+    return ResourceSchema(
+        path=folder_path,
+        name=name,
+        type='DIRECTORY',
+    )

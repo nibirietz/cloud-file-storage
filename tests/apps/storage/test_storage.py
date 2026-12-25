@@ -137,7 +137,7 @@ def test_get_directory_files_returns_400(
     response_data = response.json()
     assert response_data == [
         {
-            'path': '/house/',
+            'path': 'house/',
             'name': file_name,
             'type': 'FILE',
             'size': len(body),

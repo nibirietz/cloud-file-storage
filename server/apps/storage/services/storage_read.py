@@ -4,6 +4,7 @@ from pathlib import PurePosixPath
 
 from capo_s3 import S3Client
 from capo_s3.errors import NotFound
+from capo_s3.types.head_object_output import HeadObjectOutput
 
 from server.apps.storage import path_mapper
 from server.apps.storage.exceptions import InvalidPath, ResourceNotExists
@@ -23,29 +24,6 @@ class StorageReadService:
             return False
         return True
 
-    def get_file_data(self, file_path: PurePosixPath) -> ResourceSchema:
-        user_file = self.s3_client.head_object(self.bucket_name, key=str(file_path))
-        unwrap_folder_path = path_mapper.to_user_path(file_path).parent
-        folder_path = path_mapper.to_user_folder_view(unwrap_folder_path)
-        size = user_file['content_length']
-        name = str(file_path.name)
-        return ResourceSchema(
-            path=folder_path,
-            name=name,
-            type='FILE',
-            size=size,
-        )
-
-    def get_directory_data(self, directory_path: PurePosixPath) -> ResourceSchema:
-        unwrap_folder_path = path_mapper.to_user_path(directory_path).parent
-        folder_path = path_mapper.to_user_folder_view(unwrap_folder_path)
-        name = f'{directory_path.name}/'
-        return ResourceSchema(
-            path=folder_path,
-            name=name,
-            type='DIRECTORY',
-        )
-
     def get_resource_data(self, user_id: int, file_path: str) -> ResourceSchema:
         # TODO: add validation
         is_dir = file_path.endswith('/')
@@ -56,8 +34,9 @@ class StorageReadService:
         if not self.is_resource_exists(parsed_path):
             raise ResourceNotExists('Unknown file or dir.')
         if is_dir:
-            return self.get_directory_data(path)
-        return self.get_file_data(path)
+            return path_mapper.to_directory_data(path)
+        head = self.s3_client.head_object(bucket=self.bucket_name, key=parsed_path)
+        return path_mapper.to_file_data(path, head)
 
     def get_directory_files(
         self, user_id: int, directory_path: str
@@ -74,6 +53,20 @@ class StorageReadService:
         for raw_resource in raw_resources['contents']:
             if raw_resource['key'] == parsed_path:
                 continue
-            resource_path = path_mapper.to_user_path(PurePosixPath(raw_resource['key']))
-
-        print(raw_resources)
+            if raw_resource['key'].endswith('/'):
+                resources.append(
+                    path_mapper.to_directory_data(
+                        PurePosixPath(raw_resource['key']),
+                    )
+                )
+            else:
+                head = self.s3_client.head_object(
+                    bucket=self.bucket_name, key=raw_resource['key']
+                )
+                resources.append(
+                    path_mapper.to_file_data(
+                        file_path=PurePosixPath(raw_resource['key']),
+                        head=head,
+                    )
+                )
+        return resources
