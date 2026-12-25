@@ -8,7 +8,9 @@ from server.apps.storage.exceptions import InvalidPath
 from server.apps.storage.schemas import ResourceSchema
 
 
-def to_path(user_id: int, file_path: str) -> PurePosixPath:
+def to_key(user_id: int, file_path: str) -> str:
+    file_path = file_path.strip()
+    is_dir = file_path.endswith('/') or file_path == ''
     start_path = f'user-{user_id}-files'
     if '\\' in file_path:
         raise InvalidPath("Path shouldn't contain \\")
@@ -16,26 +18,30 @@ def to_path(user_id: int, file_path: str) -> PurePosixPath:
     path = PurePosixPath(posixpath.normpath(path))
     if not path.is_relative_to(start_path):
         raise InvalidPath('External file!')
-    return path
+    if is_dir:
+        return f'{path}/'
+    return str(path)
 
 
-def to_user_path(path: PurePosixPath) -> PurePosixPath:
-    return PurePosixPath(*path.parts[1:])
+def to_user_path(key: str) -> str:
+    path = PurePosixPath(key)
+    return str(PurePosixPath(*path.parts[1:]))
 
 
-def to_user_folder_view(path: PurePosixPath) -> str:
-    if path == PurePosixPath('.'):
+def to_user_folder_view(path: str) -> str:
+    if path == '.':
         return '/'
     else:
         return f'{path}/'
 
 
 def to_file_data(
-    file_path: PurePosixPath,
+    key: str,
     resource_info: HeadObjectOutput | Object,
 ) -> ResourceSchema:
-    unwrap_folder_path = to_user_path(file_path).parent
-    folder_path = to_user_folder_view(unwrap_folder_path)
+    file_path = PurePosixPath(to_user_path(key))
+    unwrap_folder_path = file_path.parent
+    folder_path = to_user_folder_view(str(unwrap_folder_path))
     if 'content_length' in resource_info:
         size = resource_info.get('content_length')
     elif 'size' in resource_info:
@@ -49,10 +55,11 @@ def to_file_data(
     )
 
 
-def to_directory_data(directory_path: PurePosixPath) -> ResourceSchema:
-    unwrap_folder_path = to_user_path(directory_path).parent
-    folder_path = to_user_folder_view(unwrap_folder_path)
-    name = f'{directory_path.name}/'
+def to_directory_data(key: str) -> ResourceSchema:
+    key_path = PurePosixPath(to_user_path(key))
+    unwrap_folder_path = key_path.parent
+    folder_path = to_user_folder_view(str(unwrap_folder_path))
+    name = f'{key_path.name}/'
     return ResourceSchema(
         path=folder_path,
         name=name,

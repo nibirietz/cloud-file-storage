@@ -23,42 +23,39 @@ class StorageReadService:
         return head
 
     def get_user_resource_data(self, user_id: int, file_path: str) -> ResourceSchema:
-        is_dir = file_path.endswith('/')
-        path = path_mapper.to_path(user_id, file_path)
-        parsed_path = str(path)
-        if is_dir:
-            parsed_path = f'{parsed_path}/'
-        head = self.get_resource_head(parsed_path)
+        key = path_mapper.to_key(user_id, file_path)
+        head = self.get_resource_head(key)
         if head is None:
             raise ResourceNotExists('Unknown file or dir.')
-        if is_dir:
-            return path_mapper.to_directory_data(path)
-        return path_mapper.to_file_data(path, head)
+        if key.endswith('/'):
+            return path_mapper.to_directory_data(key)
+        return path_mapper.to_file_data(key, head)
 
     def get_directory_files(
         self, user_id: int, directory_path: str
     ) -> list[ResourceSchema]:
-        path = path_mapper.to_path(user_id, directory_path)
-        parsed_path = f'{path}/'
-        if self.get_resource_head(parsed_path) is None:
+        # TODO: common_prefixes
+        key = path_mapper.to_key(user_id, directory_path)
+        if self.get_resource_head(key) is None:
             raise ResourceNotExists('Unknown dir.')
         raw_resources = self.s3_client.list_objects_v2(
-            bucket=self.bucket_name, prefix=parsed_path, delimiter='/'
+            bucket=self.bucket_name, prefix=key, delimiter='/'
         )
         resources: list[ResourceSchema] = []
         for raw_resource in raw_resources['contents']:
-            if raw_resource['key'] == parsed_path:
+            if raw_resource['key'] == key:
                 continue
             resources.append(self._get_resource(raw_resource['key'], raw_resource))
         return resources
 
     def _get_resource(self, key: str, resource_info: Object) -> ResourceSchema:
+        # TODO
         if key.endswith('/'):
             return path_mapper.to_directory_data(
-                PurePosixPath(key),
+                key,
             )
         else:
             return path_mapper.to_file_data(
-                file_path=PurePosixPath(key),
+                key=key,
                 resource_info=resource_info,
             )
