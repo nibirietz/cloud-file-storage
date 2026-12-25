@@ -35,4 +35,5 @@ class StorageServiceProvider(Provider):
     def get_storage_service(
         self, s3_client: S3Client, bucket_name: BucketName
     ) -> StorageReadService:
+        s3_client.create_bucket(bucket=bucket_name)
         return StorageReadService(s3_client, bucket_name)

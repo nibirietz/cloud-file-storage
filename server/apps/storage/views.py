@@ -29,7 +29,7 @@ class ResourceController(BaseController):
         service: FromDishka[StorageReadService],
     ) -> ResourceSchema:
         try:
-            resource_data = service.get_resource_data(
+            resource_data = service.get_user_resource_data(
                 self.request.user.id, parsed_query.path
             )
         except InvalidPath as exception:
