@@ -24,6 +24,18 @@ class StorageReadService:
             return False
         return True
 
+    def get_resource(self, key: str) -> ResourceSchema:
+        if key.endswith('/'):
+            return path_mapper.to_directory_data(
+                PurePosixPath(key),
+            )
+        else:
+            head = self.s3_client.head_object(bucket=self.bucket_name, key=key)
+            return path_mapper.to_file_data(
+                file_path=PurePosixPath(key),
+                head=head,
+            )
+
     def get_resource_data(self, user_id: int, file_path: str) -> ResourceSchema:
         # TODO: add validation
         is_dir = file_path.endswith('/')
@@ -33,10 +45,7 @@ class StorageReadService:
             parsed_path = f'{parsed_path}/'
         if not self.is_resource_exists(parsed_path):
             raise ResourceNotExists('Unknown file or dir.')
-        if is_dir:
-            return path_mapper.to_directory_data(path)
-        head = self.s3_client.head_object(bucket=self.bucket_name, key=parsed_path)
-        return path_mapper.to_file_data(path, head)
+        return self.get_resource(parsed_path)
 
     def get_directory_files(
         self, user_id: int, directory_path: str
@@ -53,20 +62,5 @@ class StorageReadService:
         for raw_resource in raw_resources['contents']:
             if raw_resource['key'] == parsed_path:
                 continue
-            if raw_resource['key'].endswith('/'):
-                resources.append(
-                    path_mapper.to_directory_data(
-                        PurePosixPath(raw_resource['key']),
-                    )
-                )
-            else:
-                head = self.s3_client.head_object(
-                    bucket=self.bucket_name, key=raw_resource['key']
-                )
-                resources.append(
-                    path_mapper.to_file_data(
-                        file_path=PurePosixPath(raw_resource['key']),
-                        head=head,
-                    )
-                )
+            resources.append(self.get_resource(raw_resource['key']))
         return resources
