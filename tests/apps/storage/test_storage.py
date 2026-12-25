@@ -107,3 +107,39 @@ def test_get_directory_returns_400(
         'name': dir_name,
         'type': 'DIRECTORY',
     }
+
+
+@pytest.mark.django_db
+def test_get_directory_files_returns_400(
+    dmr_client: DMRClient, s3_client: S3Client, bucket_name: BucketName
+):
+    user_id = login_new_user(dmr_client)
+
+    path = f'user-{user_id}-files/'
+    dir_name = 'house/'
+    key = f'{path}{dir_name}'
+
+    s3_client.put_object(body=b'', bucket=bucket_name, key=key)
+
+    body = b'bla'
+    path = f'user-{user_id}-files/house/'
+    file_name = 'README.md'
+    key = f'{path}{file_name}'
+
+    s3_client.put_object(body=body, bucket=bucket_name, key=key)
+
+    response = dmr_client.get(
+        reverse('api:storage:directory'),
+        query_params={'path': 'house/'},
+    )
+
+    # assert response.status_code == HTTPStatus.OK
+    response_data = response.json()
+    assert response_data == [
+        {
+            'path': '/house/',
+            'name': file_name,
+            'type': 'FILE',
+            'size': len(body),
+        }
+    ]

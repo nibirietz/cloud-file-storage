@@ -1,5 +1,5 @@
 import posixpath
-from collections.abc import Iterator
+import resource
 from pathlib import PurePosixPath
 
 from capo_s3 import S3Client
@@ -10,7 +10,7 @@ from server.apps.storage.exceptions import InvalidPath, ResourceNotExists
 from server.apps.storage.schemas import ResourceSchema
 
 
-class StorageService:
+class StorageReadService:
     def __init__(self, s3_client: S3Client, bucket_name: str):
         self.s3_client = s3_client
         self.bucket_name = bucket_name
@@ -22,14 +22,6 @@ class StorageService:
         except NotFound:
             return False
         return True
-
-    def create_file(self, user_id: int, file_path: str, body: Iterator[bytes]):
-        # TODO: add validation
-        self.s3_client.put_object(
-            bucket=self.bucket_name,
-            key=f'user-{user_id}-files/{file_path}',
-            body=body,
-        )
 
     def get_file_data(self, file_path: PurePosixPath) -> ResourceSchema:
         user_file = self.s3_client.head_object(self.bucket_name, key=str(file_path))
@@ -56,14 +48,8 @@ class StorageService:
 
     def get_resource_data(self, user_id: int, file_path: str) -> ResourceSchema:
         # TODO: add validation
-        start_path = f'user-{user_id}-files'
-        if '\\' in file_path:
-            raise InvalidPath("Path shouldn't contain \\")
         is_dir = file_path.endswith('/')
-        path = start_path / PurePosixPath(file_path)
-        path = PurePosixPath(posixpath.normpath(path))
-        if not path.is_relative_to(start_path):
-            raise InvalidPath('External file!')
+        path = path_mapper.to_path(user_id, file_path)
         parsed_path = str(path)
         if is_dir:
             parsed_path = f'{parsed_path}/'
@@ -72,3 +58,22 @@ class StorageService:
         if is_dir:
             return self.get_directory_data(path)
         return self.get_file_data(path)
+
+    def get_directory_files(
+        self, user_id: int, directory_path: str
+    ) -> list[ResourceSchema]:
+        # TODO
+        path = path_mapper.to_path(user_id, directory_path)
+        parsed_path = f'{path}/'
+        if not self.is_resource_exists(parsed_path):
+            raise ResourceNotExists('Unknown dir.')
+        raw_resources = self.s3_client.list_objects_v2(
+            bucket=self.bucket_name, prefix=parsed_path
+        )
+        resources: list[ResourceSchema] = []
+        for raw_resource in raw_resources['contents']:
+            if raw_resource['key'] == parsed_path:
+                continue
+            resource_path = path_mapper.to_user_path(PurePosixPath(raw_resource['key']))
+
+        print(raw_resources)

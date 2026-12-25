@@ -8,7 +8,7 @@ from server.apps.storage.providers import (
     StorageServiceProvider,
 )
 from server.apps.storage.s3_client import BucketName
-from server.apps.storage.services import StorageService
+from server.apps.storage.services.storage_read import StorageReadService
 from tests.conftest import (
     RustFSContainer,
     TestBucketNameProvider,
@@ -34,8 +34,8 @@ def test_container(rustfs_container):
 
 
 @pytest.fixture(scope='function')
-def service(test_container) -> StorageService:
-    return test_container.get(StorageService)
+def service(test_container) -> StorageReadService:
+    return test_container.get(StorageReadService)
 
 
 @pytest.fixture(scope='function')

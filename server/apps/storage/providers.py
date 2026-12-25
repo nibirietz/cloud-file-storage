@@ -4,7 +4,7 @@ from capo_s3 import S3Client
 from dishka import Provider, Scope, provide
 
 from server.apps.storage.s3_client import BucketName, S3Config, s3_client
-from server.apps.storage.services import StorageService
+from server.apps.storage.services.storage_read import StorageReadService
 
 
 class S3ConfigProvider(Provider):
@@ -34,5 +34,5 @@ class StorageServiceProvider(Provider):
     @provide(scope=Scope.APP)
     def get_storage_service(
         self, s3_client: S3Client, bucket_name: BucketName
-    ) -> StorageService:
-        return StorageService(s3_client, bucket_name)
+    ) -> StorageReadService:
+        return StorageReadService(s3_client, bucket_name)
