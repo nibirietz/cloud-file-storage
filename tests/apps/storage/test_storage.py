@@ -267,7 +267,43 @@ def test_get_root_file_and_directory_returns_200(
 
     response = dmr_client.get(
         reverse('api:storage:directory'),
-        query_params={'path': ''},
+        query_params={'path': '/'},
+    )
+
+    assert response.status_code == HTTPStatus.OK
+    response_data = response.json()
+    assert {
+        'path': '/',
+        'name': 'house/',
+        'type': 'DIRECTORY',
+    } in response_data
+    assert {
+        'path': '/',
+        'name': 'musor.md',
+        'type': 'FILE',
+        'size': len(body2),
+    } in response_data
+
+
+@pytest.mark.django_db
+def test_get_directory_with_empty_parameter_returns_200(
+    dmr_client: DMRClient, s3_client: S3Client, bucket_name: BucketName
+):
+    user_id = login_new_user(dmr_client)
+    file_creator = UserFileCreator(s3_client, user_id, bucket_name)
+
+    file_creator.create(file_path='house/')
+
+    body = b'bla'
+    file_name = 'README.md'
+    file_creator.create(file_path=f'house/{file_name}', body=body)
+
+    body2 = b'musor'
+    file2_name = 'musor.md'
+    file_creator.create(file_path=file2_name, body=body2)
+
+    response = dmr_client.get(
+        reverse('api:storage:directory'),
     )
 
     assert response.status_code == HTTPStatus.OK

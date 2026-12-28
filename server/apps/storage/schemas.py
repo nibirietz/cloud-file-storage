@@ -5,7 +5,7 @@ import msgspec
 
 
 class PathSchema(msgspec.Struct):
-    path: str
+    path: str = '/'
 
     def __post_init__(self):
         self.path = unquote(self.path)

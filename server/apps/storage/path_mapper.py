@@ -10,6 +10,8 @@ from server.apps.storage.schemas import ResourceSchema
 
 def to_key(user_id: int, file_path: str) -> str:
     file_path = file_path.strip()
+    if file_path == '/':
+        file_path = ''
     is_dir = file_path.endswith('/') or file_path == ''
     start_path = f'user-{user_id}-files'
     if '\\' in file_path:
