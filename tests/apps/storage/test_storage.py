@@ -24,6 +24,11 @@ class UserFileCreator:
         self.s3_client = s3_client
         self.user_id = user_id
         self.bucket_name = bucket_name
+        self.init_user_directory()
+
+    def init_user_directory(self):
+        key = self.prefix
+        self.s3_client.put_object(body=b'', bucket=self.bucket_name, key=key)
 
     @property
     def prefix(self):
@@ -182,3 +187,40 @@ def test_get_directory_files_returns_400(
             'size': len(body),
         }
     ]
+
+
+@pytest.mark.django_db
+def test_get_root_file_and_directory_returns_400(
+    dmr_client: DMRClient, s3_client: S3Client, bucket_name: BucketName
+):
+    user_id = login_new_user(dmr_client)
+    file_creator = UserFileCreator(s3_client, user_id, bucket_name)
+
+    file_creator.create(file_path='house/')
+
+    body = b'bla'
+    file_name = 'README.md'
+    file_creator.create(file_path=f'house/{file_name}', body=body)
+
+    body2 = b'musor'
+    file2_name = 'musor.md'
+    file_creator.create(file_path=file2_name, body=body2)
+
+    response = dmr_client.get(
+        reverse('api:storage:directory'),
+        query_params={'path': ''},
+    )
+
+    assert response.status_code == HTTPStatus.OK
+    response_data = response.json()
+    assert {
+        'path': '/',
+        'name': 'house/',
+        'type': 'DIRECTORY',
+    } in response_data
+    assert {
+        'path': '/',
+        'name': 'musor.md',
+        'type': 'FILE',
+        'size': len(body2),
+    } in response_data
