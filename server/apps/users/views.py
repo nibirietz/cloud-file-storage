@@ -1,8 +1,5 @@
-from http import HTTPStatus
-
 import msgspec
-from django.contrib.auth.models import User
-from dmr import APIError
+from dmr.security import AuthenticatedHttpRequest
 
 from server.apps.core.views import BaseController
 
@@ -12,13 +9,8 @@ class UserInfoResponse(msgspec.Struct):
 
 
 class UserController(BaseController):
+    request: AuthenticatedHttpRequest
+
     def get(self) -> UserInfoResponse:
         user = self.request.user
-        if isinstance(user, User):
-            return UserInfoResponse(username=user.username)
-        else:
-            # code in unreachable, dmr catch not auth user
-            raise APIError(
-                self.format_error("User isn't auth."),
-                status_code=HTTPStatus.UNAUTHORIZED,
-            )
+        return UserInfoResponse(username=user.username)

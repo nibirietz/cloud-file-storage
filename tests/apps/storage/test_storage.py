@@ -44,16 +44,31 @@ class UserFileCreator:
 
 
 @pytest.mark.django_db
-def test_get_unknown_file_returns_404(dmr_client: DMRClient):
-    user = create_user()
-    logged = dmr_client.login(username=user.username, password=user.password)
-    assert logged
+def test_get_unknown_file_returns_404(
+    dmr_client: DMRClient, s3_client: S3Client, bucket_name: BucketName
+):
+    user_id = login_new_user(dmr_client)
+    UserFileCreator(s3_client, user_id, bucket_name)
 
     response = dmr_client.get(
         reverse('api:storage:resource'), query_params={'path': 'smoke.png'}
     )
 
     assert response.status_code == HTTPStatus.NOT_FOUND
+
+
+@pytest.mark.django_db
+def test_get_invalid_path_file_returns_400(
+    dmr_client: DMRClient, s3_client: S3Client, bucket_name: BucketName
+):
+    user_id = login_new_user(dmr_client)
+    UserFileCreator(s3_client, user_id, bucket_name)
+
+    response = dmr_client.get(
+        reverse('api:storage:resource'), query_params={'path': '\\'}
+    )
+
+    assert response.status_code == HTTPStatus.BAD_REQUEST
 
 
 @pytest.mark.django_db
@@ -187,6 +202,50 @@ def test_get_directory_files_returns_200(
             'size': len(body),
         }
     ]
+
+
+@pytest.mark.django_db
+def test_get_invalid_directory_returns_400(
+    dmr_client: DMRClient, s3_client: S3Client, bucket_name: BucketName
+):
+    user_id = login_new_user(dmr_client)
+    file_creator = UserFileCreator(s3_client, user_id, bucket_name)
+
+    file_creator.create(file_path='house/')
+
+    body = b'bla'
+    file_name = 'README.md'
+
+    file_creator.create(file_path=f'house/{file_name}', body=body)
+
+    response = dmr_client.get(
+        reverse('api:storage:directory'),
+        query_params={'path': 'house\\'},
+    )
+
+    assert response.status_code == HTTPStatus.BAD_REQUEST
+
+
+@pytest.mark.django_db
+def test_get_unknown_directory_returns_404(
+    dmr_client: DMRClient, s3_client: S3Client, bucket_name: BucketName
+):
+    user_id = login_new_user(dmr_client)
+    file_creator = UserFileCreator(s3_client, user_id, bucket_name)
+
+    file_creator.create(file_path='house/')
+
+    body = b'bla'
+    file_name = 'README.md'
+
+    file_creator.create(file_path=f'house/{file_name}', body=body)
+
+    response = dmr_client.get(
+        reverse('api:storage:directory'),
+        query_params={'path': 'rising/'},
+    )
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
 
 
 @pytest.mark.django_db

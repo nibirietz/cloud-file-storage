@@ -45,7 +45,5 @@ class StorageReadService:
                 path_mapper.to_file_data(raw_resource['key'], raw_resource)
             )
         for prefix in raw_resources.get('common_prefixes', []):
-            if prefix['prefix'] == key:
-                continue
             resources.append(path_mapper.to_directory_data(prefix['prefix']))
         return resources
