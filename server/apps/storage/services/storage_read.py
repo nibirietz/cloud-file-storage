@@ -1,5 +1,3 @@
-from pathlib import PurePosixPath
-
 from capo_s3 import S3Client
 from capo_s3.errors import NotFound
 from capo_s3.types.head_object_output import HeadObjectOutput

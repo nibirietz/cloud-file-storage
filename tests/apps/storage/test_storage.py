@@ -19,6 +19,25 @@ def login_new_user(dmr_client: DMRClient) -> int:
     return user_id
 
 
+class UserFileCreator:
+    def __init__(self, s3_client: S3Client, user_id: int, bucket_name: BucketName):
+        self.s3_client = s3_client
+        self.user_id = user_id
+        self.bucket_name = bucket_name
+
+    @property
+    def prefix(self):
+        return f'user-{self.user_id}-files/'
+
+    def create(
+        self,
+        file_path: str,
+        body: bytes = b'',
+    ) -> None:
+        key = f'{self.prefix}{file_path}'
+        self.s3_client.put_object(body=body, bucket=self.bucket_name, key=key)
+
+
 @pytest.mark.django_db
 def test_get_unknown_file_returns_404(dmr_client: DMRClient):
     user = create_user()
@@ -37,13 +56,10 @@ def test_get_file_returns_200(
     dmr_client: DMRClient, s3_client: S3Client, bucket_name: BucketName
 ):
     user_id = login_new_user(dmr_client)
+    file_creator = UserFileCreator(s3_client, user_id, bucket_name)
 
     body = b'bla'
-    path = f'user-{user_id}-files/'
-    file_name = 'README.md'
-    key = f'{path}{file_name}'
-
-    s3_client.put_object(body=body, bucket=bucket_name, key=key)
+    file_creator.create(file_path='README.md', body=body)
 
     response = dmr_client.get(
         reverse('api:storage:resource'), query_params={'path': 'README.md'}
@@ -54,7 +70,7 @@ def test_get_file_returns_200(
     response_data = response.json()
     assert response_data == {
         'path': '/',
-        'name': file_name,
+        'name': 'README.md',
         'type': 'FILE',
         'size': len(body),
     }
@@ -65,13 +81,11 @@ def test_get_external_file_returns_400(
     dmr_client: DMRClient, s3_client: S3Client, bucket_name: BucketName
 ):
     user1_id = login_new_user(dmr_client)
+    file_creator = UserFileCreator(s3_client, user1_id, bucket_name)
 
     body = b'bla'
-    path = f'user-{user1_id}-files/'
-    file_name = 'README.md'
-    key = f'{path}{file_name}'
-
-    s3_client.put_object(body=body, bucket=bucket_name, key=key)
+    file_path = 'README.md'
+    file_creator.create(file_path=file_path, body=body)
 
     login_new_user(dmr_client)
 
@@ -88,12 +102,9 @@ def test_get_directory_returns_400(
     dmr_client: DMRClient, s3_client: S3Client, bucket_name: BucketName
 ):
     user_id = login_new_user(dmr_client)
+    file_creator = UserFileCreator(s3_client, user_id, bucket_name)
 
-    path = f'user-{user_id}-files/'
-    dir_name = 'house/'
-    key = f'{path}{dir_name}'
-
-    s3_client.put_object(body=b'', bucket=bucket_name, key=key)
+    file_creator.create(file_path='house/')
 
     response = dmr_client.get(
         reverse('api:storage:resource'),
@@ -104,7 +115,7 @@ def test_get_directory_returns_400(
     response_data = response.json()
     assert response_data == {
         'path': '/',
-        'name': dir_name,
+        'name': 'house/',
         'type': 'DIRECTORY',
     }
 
@@ -114,15 +125,17 @@ def test_get_root_files_returns_400(
     dmr_client: DMRClient, s3_client: S3Client, bucket_name: BucketName
 ):
     user_id = login_new_user(dmr_client)
+    file_creator = UserFileCreator(s3_client, user_id, bucket_name=bucket_name)
 
     body = b'bla'
-    path = f'user-{user_id}-files/'
-    file_name = 'README.md'
-    key = f'{path}{file_name}'
+    file_path = 'README.md'
 
-    s3_client.put_object(body=b'', bucket=bucket_name, key=path)
-    s3_client.put_object(body=body, bucket=bucket_name, key=key)
+    file_creator.create(file_path='')
 
+    file_creator.create(
+        file_path=file_path,
+        body=body,
+    )
     response = dmr_client.get(
         reverse('api:storage:directory'), query_params={'path': ''}
     )
@@ -133,7 +146,7 @@ def test_get_root_files_returns_400(
     assert response_data == [
         {
             'path': '/',
-            'name': file_name,
+            'name': file_path,
             'type': 'FILE',
             'size': len(body),
         }
@@ -145,19 +158,14 @@ def test_get_directory_files_returns_400(
     dmr_client: DMRClient, s3_client: S3Client, bucket_name: BucketName
 ):
     user_id = login_new_user(dmr_client)
+    file_creator = UserFileCreator(s3_client, user_id, bucket_name)
 
-    path = f'user-{user_id}-files/'
-    dir_name = 'house/'
-    key = f'{path}{dir_name}'
-
-    s3_client.put_object(body=b'', bucket=bucket_name, key=key)
+    file_creator.create(file_path='house/')
 
     body = b'bla'
-    path = f'user-{user_id}-files/house/'
     file_name = 'README.md'
-    key = f'{path}{file_name}'
 
-    s3_client.put_object(body=body, bucket=bucket_name, key=key)
+    file_creator.create(file_path=f'house/{file_name}', body=body)
 
     response = dmr_client.get(
         reverse('api:storage:directory'),
