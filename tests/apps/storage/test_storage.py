@@ -51,7 +51,7 @@ def test_get_unknown_file_returns_404(
     UserFileCreator(s3_client, user_id, bucket_name)
 
     response = dmr_client.get(
-        reverse('api:storage:resource'), query_params={'path': 'smoke.png'}
+        reverse('api:resource:data'), query_params={'path': 'smoke.png'}
     )
 
     assert response.status_code == HTTPStatus.NOT_FOUND
@@ -64,9 +64,7 @@ def test_get_invalid_path_file_returns_400(
     user_id = login_new_user(dmr_client)
     UserFileCreator(s3_client, user_id, bucket_name)
 
-    response = dmr_client.get(
-        reverse('api:storage:resource'), query_params={'path': '\\'}
-    )
+    response = dmr_client.get(reverse('api:resource:data'), query_params={'path': '\\'})
 
     assert response.status_code == HTTPStatus.BAD_REQUEST
 
@@ -82,7 +80,7 @@ def test_get_file_returns_200(
     file_creator.create(file_path='README.md', body=body)
 
     response = dmr_client.get(
-        reverse('api:storage:resource'), query_params={'path': 'README.md'}
+        reverse('api:resource:data'), query_params={'path': 'README.md'}
     )
 
     assert response.status_code == HTTPStatus.OK
@@ -110,7 +108,7 @@ def test_get_external_file_returns_400(
     login_new_user(dmr_client)
 
     response = dmr_client.get(
-        reverse('api:storage:resource'),
+        reverse('api:resource:data'),
         query_params={'path': f'../user-{user1_id}-files/README.md'},
     )
 
@@ -127,7 +125,7 @@ def test_get_directory_returns_200(
     file_creator.create(file_path='house/')
 
     response = dmr_client.get(
-        reverse('api:storage:resource'),
+        reverse('api:resource:data'),
         query_params={'path': 'house/'},
     )
 
@@ -156,9 +154,7 @@ def test_get_root_files_returns_200(
         file_path=file_path,
         body=body,
     )
-    response = dmr_client.get(
-        reverse('api:storage:directory'), query_params={'path': ''}
-    )
+    response = dmr_client.get(reverse('api:directory:data'), query_params={'path': ''})
 
     assert response.status_code == HTTPStatus.OK
 
@@ -188,7 +184,7 @@ def test_get_directory_files_returns_200(
     file_creator.create(file_path=f'house/{file_name}', body=body)
 
     response = dmr_client.get(
-        reverse('api:storage:directory'),
+        reverse('api:directory:data'),
         query_params={'path': 'house/'},
     )
 
@@ -219,7 +215,7 @@ def test_get_invalid_directory_returns_400(
     file_creator.create(file_path=f'house/{file_name}', body=body)
 
     response = dmr_client.get(
-        reverse('api:storage:directory'),
+        reverse('api:directory:data'),
         query_params={'path': 'house\\'},
     )
 
@@ -241,7 +237,7 @@ def test_get_unknown_directory_returns_404(
     file_creator.create(file_path=f'house/{file_name}', body=body)
 
     response = dmr_client.get(
-        reverse('api:storage:directory'),
+        reverse('api:directory:data'),
         query_params={'path': 'rising/'},
     )
 
@@ -266,7 +262,7 @@ def test_get_root_file_and_directory_returns_200(
     file_creator.create(file_path=file2_name, body=body2)
 
     response = dmr_client.get(
-        reverse('api:storage:directory'),
+        reverse('api:directory:data'),
         query_params={'path': '/'},
     )
 
@@ -303,7 +299,7 @@ def test_get_directory_with_empty_parameter_returns_200(
     file_creator.create(file_path=file2_name, body=body2)
 
     response = dmr_client.get(
-        reverse('api:storage:directory'),
+        reverse('api:directory:data'),
     )
 
     assert response.status_code == HTTPStatus.OK

@@ -2,10 +2,15 @@ from dmr.routing import Router, path
 
 from server.apps.storage.views import DirectoryController, ResourceController
 
-router = Router(
+resource_router = Router(
     'resource/',
     [
-        path('', ResourceController.as_view(), name='resource'),
-        path('directory/', DirectoryController.as_view(), name='directory'),
+        path('', ResourceController.as_view(), name='data'),
+    ],
+)
+directory_router = Router(
+    'directory/',
+    [
+        path('', DirectoryController.as_view(), name='data'),
     ],
 )
