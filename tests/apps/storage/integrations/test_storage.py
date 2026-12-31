@@ -116,6 +116,20 @@ def test_get_external_file_returns_400(
 
 
 @pytest.mark.django_db
+def test_get_root_data_returns_200(
+    dmr_client: DMRClient, s3_client: S3Client, bucket_name: BucketName
+):
+    user_id = login_new_user(dmr_client)
+    UserFileCreator(s3_client, user_id, bucket_name)
+
+    response = dmr_client.get(
+        reverse('api:resource:data'),
+    )
+
+    assert response.status_code == HTTPStatus.BAD_REQUEST
+
+
+@pytest.mark.django_db
 def test_get_directory_returns_200(
     dmr_client: DMRClient, s3_client: S3Client, bucket_name: BucketName
 ):

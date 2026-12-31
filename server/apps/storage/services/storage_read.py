@@ -3,7 +3,8 @@ from capo_s3.errors import NotFound
 from capo_s3.types.head_object_output import HeadObjectOutput
 
 from server.apps.storage import path_mapper
-from server.apps.storage.exceptions import ResourceNotExists
+from server.apps.storage.exceptions import InvalidPath, ResourceNotExists
+from server.apps.storage.path_mapper import S3Path
 from server.apps.storage.schemas import ResourceSchema
 
 
@@ -20,7 +21,10 @@ class StorageReadService:
         return head
 
     def get_user_resource_data(self, user_id: int, file_path: str) -> ResourceSchema:
-        key = path_mapper.to_key(user_id, file_path)
+        path = S3Path.from_user_path(user_id, file_path)
+        key = path.key
+        if key == f'{path.user_prefix}/':
+            raise InvalidPath('Get resource root is invalid')
         head = self.get_resource_head(key)
         if head is None:
             raise ResourceNotExists('Unknown file or dir.')
@@ -31,7 +35,7 @@ class StorageReadService:
     def get_directory_files(
         self, user_id: int, directory_path: str
     ) -> list[ResourceSchema]:
-        key = path_mapper.to_key(user_id, directory_path)
+        key = S3Path.from_user_path(user_id, directory_path).key
         if self.get_resource_head(key) is None:
             raise ResourceNotExists('Unknown dir.')
         raw_resources = self.s3_client.list_objects_v2(
