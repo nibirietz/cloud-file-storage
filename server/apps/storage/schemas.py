@@ -7,8 +7,9 @@ import msgspec
 class PathSchema(msgspec.Struct):
     path: str = '/'
 
-    def __post_init__(self):
-        self.path = unquote(self.path)
+    # TODO: read about unquote
+    # def __post_init__(self):
+    #     self.path = unquote(self.path)
 
 
 class ResourceSchema(msgspec.Struct, omit_defaults=True):
