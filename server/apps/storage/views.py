@@ -1,5 +1,6 @@
 from http import HTTPStatus
 
+from django.contrib.auth.models import User
 from dmr import APIError, Query, ResponseSpec, modify
 from dmr.errors import ErrorType
 from dmr.security import AuthenticatedHttpRequest
@@ -12,7 +13,7 @@ from server.apps.storage.services.storage_read import StorageReadService
 
 
 class ResourceController(BaseController):
-    request: AuthenticatedHttpRequest
+    request: AuthenticatedHttpRequest[User]
 
     @modify(
         extra_responses=[
@@ -52,7 +53,7 @@ class ResourceController(BaseController):
 
 
 class DirectoryController(BaseController):
-    request: AuthenticatedHttpRequest
+    request: AuthenticatedHttpRequest[User]
 
     @modify(
         extra_responses=[

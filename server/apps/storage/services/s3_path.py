@@ -70,4 +70,4 @@ class S3Path:
 
     @property
     def is_root(self) -> bool:
-        return self.key == f'{self.user_prefix}/'
+        return len(self.full_path.parts) == 1
